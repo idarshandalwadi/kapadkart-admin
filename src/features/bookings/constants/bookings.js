@@ -106,7 +106,7 @@ export function getBookingLifecycleState(booking) {
     return 'OVERDUE'
   }
 
-  if (status === 'sent') {
+  if (['sent', 'dispatched', 'delivered'].includes(status)) {
     return 'ACTIVE'
   }
 
@@ -150,7 +150,7 @@ export function bookingLifecycleLabel(state) {
 export function getBookingAvailableActions(booking) {
   const state = getBookingLifecycleState(booking)
   const status = String(booking?.status || '').toLowerCase()
-  const isUndispatched = status === 'booked' || (!status && state !== 'ACTIVE')
+  const isUndispatched = ['booked', 'confirmed'].includes(status) || (!status && state !== 'ACTIVE')
 
   switch (state) {
     case 'RESERVED':
@@ -191,7 +191,7 @@ export function getBookingAvailableActions(booking) {
         canSend: isUndispatched,
         canEdit: isUndispatched,
         canDelete: isUndispatched,
-        canReturn: true,
+        canReturn: ['sent', 'dispatched', 'delivered'].includes(status),
         canPrint: true,
         canWhatsApp: true,
         lifecycleState: 'OVERDUE',

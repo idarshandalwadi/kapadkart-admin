@@ -45,7 +45,7 @@ function productToForm(product) {
     product_name: product.product_name ?? '',
     product_code: product.product_code ?? '',
     size: product.size ?? '',
-    images: parseProductImages(product.image),
+    images: [...new Set([...parseProductImages(product.image), ...parseProductImages(product.image2)])],
     category: product.category ?? '',
     brand: product.brand ?? '',
     gender: product.gender ?? '',
@@ -406,6 +406,7 @@ function ProductFormPage() {
       availability_type: availabilityType,
       size: form.size?.trim() || 'FREE',
       image: serializeProductImages(images),
+      image2: '', // Both slots are serialized in image by this form.
       category: form.category?.trim() || null,
       brand: form.brand?.trim() || null,
       gender: form.gender?.trim() || null,

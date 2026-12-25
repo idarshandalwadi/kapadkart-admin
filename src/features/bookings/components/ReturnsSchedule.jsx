@@ -177,14 +177,16 @@ export default function ReturnsSchedule({ onRefreshData }) {
                   Total: <strong className="text-text">₹{b.rental_total}</strong> | Due: <strong className={Number(b.due_amount) > 0 ? 'text-rose-600 font-bold' : 'text-emerald-600'}>₹{b.due_amount}</strong>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setSelectedBookingForReturn(b)}
-                  className="px-3.5 py-1.5 text-xs font-bold text-white bg-[linear-gradient(135deg,#fbbf24_0%,#f59e0b_55%,#d97706_100%)] hover:brightness-[1.03] rounded-[9px] transition shadow-[0_4px_12px_rgba(217,119,6,0.2)] flex items-center gap-1.5 cursor-pointer"
-                >
-                  <i className="fa-solid fa-box-open text-[0.75rem]" />
-                  Process Return
-                </button>
+                {['sent', 'dispatched', 'delivered', 'partially_returned'].includes(String(b.status).toLowerCase()) ? (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedBookingForReturn(b)}
+                    className="px-3.5 py-1.5 text-xs font-bold text-white bg-[linear-gradient(135deg,#fbbf24_0%,#f59e0b_55%,#d97706_100%)] hover:brightness-[1.03] rounded-[9px] transition shadow-[0_4px_12px_rgba(217,119,6,0.2)] flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <i className="fa-solid fa-box-open text-[0.75rem]" />
+                    Process Return
+                  </button>
+                ) : <span className="text-xs font-semibold">Awaiting handover</span>}
               </div>
             </div>
           ))}

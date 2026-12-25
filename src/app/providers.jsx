@@ -1,5 +1,4 @@
-import { AuthProvider as ClientAuthProvider } from '@/features/auth/context/AuthContext'
-import { AuthProvider as AdminAuthProvider } from '@/features/admin/auth/AuthContext'
+import { AuthProvider } from '@/features/admin/auth/AuthContext'
 import AppToaster from '@/shared/components/AppToaster'
 import { useFlashNotice } from '@/shared/hooks/useFlashNotice'
 
@@ -10,12 +9,10 @@ function FlashNoticeListener() {
 
 export function AppProviders({ children }) {
   return (
-    <ClientAuthProvider>
-      <AdminAuthProvider>
-        <FlashNoticeListener />
-        <AppToaster />
-        {children}
-      </AdminAuthProvider>
-    </ClientAuthProvider>
+    <AuthProvider>
+      <FlashNoticeListener />
+      <AppToaster />
+      {children}
+    </AuthProvider>
   )
 }

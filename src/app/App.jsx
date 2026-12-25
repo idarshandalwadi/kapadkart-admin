@@ -1,12 +1,11 @@
-import OfflineBanner from '@/shared/components/OfflineBanner'
+import OfflineGate from '@/shared/components/OfflinePage'
 import { AppRoutes } from './routes'
 
 function App() {
   return (
-    <>
-      <OfflineBanner />
+    <OfflineGate appLabel="KapadKart Admin">
       <AppRoutes />
-    </>
+    </OfflineGate>
   )
 }
 

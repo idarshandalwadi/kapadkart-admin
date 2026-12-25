@@ -47,8 +47,10 @@ export default function ReturnBookingDialog({ booking, onClose, onSuccess }) {
     })
     setReturnItems(initial)
 
-    // Calculate initial gross due
-    const unpaidRent = Math.max(0, Number(booking.rental_total || 0) - Number(booking.paid_amount || 0))
+    // Pre-fill only unpaid rent, accounting for earlier settlement discounts.
+    const savedDue = Number(booking.due_amount ?? Math.max(0,
+      Number(booking.rental_total || 0) - Number(booking.paid_amount || 0)))
+    const unpaidRent = Math.max(0, Math.round((savedDue - Number(booking.penalty_total || 0)) * 100) / 100)
     setPaymentAmount(unpaidRent > 0 ? String(unpaidRent) : '0')
     setSettlementDiscount('0')
   }, [booking])
@@ -80,7 +82,7 @@ export default function ReturnBookingDialog({ booking, onClose, onSuccess }) {
     return (returning + prev) >= it.quantity
   })
 
-  const totalNewPenalties = returnItems.reduce((sum, it) => {
+  const totalNewPenalties = returnItems.filter(it => Number(it.returned_quantity) > 0).reduce((sum, it) => {
     return (
       sum +
       (Number(it.late_penalty) || 0) +
@@ -95,18 +97,18 @@ export default function ReturnBookingDialog({ booking, onClose, onSuccess }) {
     Number(booking.deposit_collected || 0) - Number(booking.deposit_adjusted || 0) - Number(booking.deposit_refunded || 0)
   )
 
+  const balance = roundMoney(Number(booking.due_amount ?? Math.max(0,
+    Number(booking.rental_total || 0) - Number(booking.paid_amount || 0))) + totalNewPenalties)
+  const outstandingPenalties = Math.min(balance, roundMoney(cumulativePenalties))
   const eligibleDepositAdjustment = allReturnedCheck
-    ? Math.min(depositHeld, Math.max(0, cumulativePenalties - Number(booking.penalty_paid || 0)))
+    ? Math.min(depositHeld, outstandingPenalties)
     : 0
   const refundableDeposit = allReturnedCheck
     ? Math.max(0, depositHeld - eligibleDepositAdjustment)
     : 0
 
-  const unpaidRental = Math.max(0, Number(booking.rental_total || 0) - Number(booking.paid_amount || 0))
-  const unpaidPenaltiesAfterDeposit = Math.max(
-    0,
-    cumulativePenalties - Number(booking.penalty_paid || 0) - eligibleDepositAdjustment
-  )
+  const unpaidRental = roundMoney(balance - outstandingPenalties)
+  const unpaidPenaltiesAfterDeposit = roundMoney(outstandingPenalties - eligibleDepositAdjustment)
   const totalGrossDue = roundMoney(unpaidRental + unpaidPenaltiesAfterDeposit)
 
   const paidEntered = parseMoney(paymentAmount)

@@ -1,6 +1,20 @@
 import { API_BASE_URL } from '@/config/api'
 import { getTenantSlug, TENANT_HEADER } from '@/shared/tenant/tenant'
 import { clearToken, getToken } from './token'
+const INTERNAL_ERROR_PATTERN =
+  /prisma\.|invocation:|does not exist in the current database|ECONNREFUSED|syntax error at or near|violates foreign key|violates unique constraint/i
+
+function sanitizeClientErrorMessage(status, rawMessage, code) {
+  if (code === 'DATABASE_SCHEMA_ERROR' || code === 'DATABASE_UNAVAILABLE' || status === 503) {
+    return 'Service is temporarily unavailable. Please try again in a moment or contact support.'
+  }
+  const msg = String(rawMessage || '').trim()
+  if (!msg || status >= 500 || INTERNAL_ERROR_PATTERN.test(msg)) {
+    return 'Something went wrong on our server. Please try again later.'
+  }
+  return msg
+}
+
 export async function parseResponse(res) {
   let json
   try {
@@ -12,9 +26,7 @@ export async function parseResponse(res) {
   const isFailed = !res.ok || json.success === false || json.status === 'error'
 
   if (isFailed) {
-    const error = new Error(json.message || `Request failed (${res.status})`)
-    error.status = res.status
-    error.code =
+    const code =
       json.code ||
       json.error?.code ||
       (res.status === 409
@@ -25,9 +37,19 @@ export async function parseResponse(res) {
             ? 'FORBIDDEN'
             : res.status === 400
               ? 'BAD_REQUEST'
-              : 'API_ERROR')
-    error.fieldErrors = json.fieldErrors || json.error?.fieldErrors || null
-    error.details = json.details || json.error?.details || null
+              : res.status >= 500
+                ? 'SERVER_ERROR'
+                : 'API_ERROR')
+    const rawMessage = json.message || `Request failed (${res.status})`
+    const safeMessage = sanitizeClientErrorMessage(res.status, rawMessage, code)
+    if (import.meta.env.DEV && safeMessage !== rawMessage) {
+      console.error('[API Error]', { status: res.status, code, rawMessage })
+    }
+    const error = new Error(safeMessage)
+    error.status = res.status
+    error.code = code
+    error.fieldErrors = res.status < 500 ? (json.fieldErrors || json.error?.fieldErrors || null) : null
+    error.details = res.status < 500 ? (json.details || json.error?.details || null) : null
     error.data = json.data
     error.raw = json
     throw error

@@ -232,8 +232,8 @@ runCheck('Rental and Sales listing routes support search by both Product Name an
 
   const salesRoutes = path.resolve(__dirname, '../../kapadkart/src/routes/tenant/sales.routes.js')
   const salesContent = fs.readFileSync(salesRoutes, 'utf8')
-  assert(salesContent.includes('saleItems: { some: { product: { productName: { contains: search, mode: \'insensitive\' } } } }'), 'Sales route must search by productName')
-  assert(salesContent.includes('saleItems: { some: { product: { productCode: { contains: search, mode: \'insensitive\' } } } }'), 'Sales route must search by productCode')
+  assert(salesContent.includes('saleItems: { some: { tenantId, product: { tenantId, productName: { contains: search, mode: \'insensitive\' } } } }'), 'Sales route must search by productName')
+  assert(salesContent.includes('saleItems: { some: { tenantId, product: { tenantId, productCode: { contains: search, mode: \'insensitive\' } } } }'), 'Sales route must search by productCode')
 })
 
 // 14. Booking creation includes line items in response
@@ -303,7 +303,10 @@ runCheck('Rental Availability and Calendar routes and module scoping are strictl
   assert(bookingsContent.includes("router.get('/bookings/availability'"), 'Backend must have /bookings/availability endpoint')
   assert(bookingsContent.includes("router.get('/bookings/calendar'"), 'Backend must have /bookings/calendar endpoint')
 
-  const routesFile = path.join(srcDir, 'app/routes.jsx')
+  const adminRoutes = fs.readFileSync(path.join(srcDir, 'app/routes.jsx'), 'utf8')
+  assert(!adminRoutes.includes('RentalCalendarPage'), 'Tenant calendar must stay out of the admin router')
+  assert(adminRoutes.includes('<AdminProtectedRoute />'), 'Platform routes require the admin guard')
+  const routesFile = path.resolve(__dirname, '../../kapadkart-fe/src/app/routes.jsx')
   const routesContent = fs.readFileSync(routesFile, 'utf8')
   assert(routesContent.includes('RentalCalendarPage'), 'routes.jsx must import RentalCalendarPage')
   assert(routesContent.includes('path="booking/calendar"'), 'routes.jsx must register booking/calendar route')
@@ -352,23 +355,23 @@ runCheck('StorageService and routes automatically delete older replaced images a
   const storageIndexFile = path.resolve(__dirname, '../../kapadkart/src/services/storage/index.js')
   const storageContent = fs.readFileSync(storageIndexFile, 'utf8')
   assert(storageContent.includes('extractKey(urlOrKey)'), 'StorageService must implement extractKey')
-  assert(storageContent.includes('protectedAssets'), 'StorageService must protect static assets from deletion')
+  const keyContent = fs.readFileSync(path.join(path.dirname(storageIndexFile), 'storageKey.js'), 'utf8')
+  assert(storageContent.includes('!isManagedImageKey(key)') && keyContent.includes('!PROTECTED_ASSETS.includes(name.toLowerCase())'), 'StorageService must protect static assets from deletion')
 
   // Verify Product update route invokes storageService.delete
   const productsRoutesFile = path.resolve(__dirname, '../../kapadkart/src/routes/tenant/products.routes.js')
   const productsContent = fs.readFileSync(productsRoutesFile, 'utf8')
-  assert(productsContent.includes('storageService.delete(existing.image)'), 'Product route must delete replaced primary image')
-  assert(productsContent.includes('storageService.delete(existing.image2)'), 'Product route must delete replaced secondary image')
+  assert(productsContent.replace(/\s/g, '').includes('storageService.deleteRemoved([existing.image,existing.image2],[updated.image,updated.image2],tenantId)'), 'Product cleanup must compare both slots and verify ownership')
 
   // Verify Settings update route invokes storageService.delete
   const settingsRoutesFile = path.resolve(__dirname, '../../kapadkart/src/routes/tenant/settings.routes.js')
   const settingsContent = fs.readFileSync(settingsRoutesFile, 'utf8')
-  assert(settingsContent.includes('storageService.delete(existing.logoUrl)'), 'Settings route must delete replaced logo')
+  assert(settingsContent.includes('storageService.deleteRemoved(existing.logoUrl, updated.logoUrl, tenantId)'), 'Settings route must delete replaced logo')
 
   // Verify Admin update route invokes storageService.delete
   const adminRoutesFile = path.resolve(__dirname, '../../kapadkart/src/routes/admin.routes.js')
   const adminContent = fs.readFileSync(adminRoutesFile, 'utf8')
-  assert(adminContent.includes('storageService.delete(existingTenant.settings.logoUrl)'), 'Admin route must delete replaced tenant logo')
+  assert(adminContent.includes('storageService.deleteRemoved(existingTenant.settings.logoUrl, logo_url, existingTenant.id)'), 'Admin route must delete replaced tenant logo')
 })
 
 console.log(`\n=================================================================`)

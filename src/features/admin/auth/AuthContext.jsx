@@ -56,6 +56,13 @@ export function AuthProvider({ children }) {
       method: 'POST',
       body: JSON.stringify({ email: String(email).trim(), password }),
     })
+    if ((json?.data?.role || json?.role) !== 'platform_admin' || !(json?.data?.user || json?.user)) {
+      retireAdminSession()
+      setAuthenticated(false)
+      setAdminUser(null)
+      await apiFetch('/api/platform-auth/logout', { method: 'POST' }).catch(() => {})
+      throw new Error('Please sign in with a platform administrator account.')
+    }
     // Clean up any legacy sessionStorage token
     clearAdminToken()
     setAuthenticated(true)
